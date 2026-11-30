@@ -183,7 +183,35 @@ Dependency security improvements have been implemented and validated through the
 
 The completed remediation activities improved the dependency security posture while preserving application functionality and compatibility.
 
+## Live Backend Deployment Verification — 30 November 2026
 
+The Qaryati Backend was successfully deployed to Render using Docker and a managed PostgreSQL 17 database.
+
+### Deployment Details
+
+- **Hosting Platform:** Render
+- **Backend Framework:** NestJS 12 / TypeScript
+- **Database:** PostgreSQL 17
+- **ORM:** Prisma 7
+- **Deployment Branch:** `main`
+- **Deployment Status:** Live
+
+### Deployment Verification Results
+
+- Docker image built successfully.
+- PostgreSQL database connection established successfully.
+- All four Prisma migrations applied successfully.
+- NestJS application started successfully.
+- Readiness endpoint returned HTTP 200.
+- Swagger API documentation was successfully accessed.
+
+### Live Deployment Links
+
+- **Backend:** https://qaryati-api.onrender.com
+- **Swagger Documentation:** https://qaryati-api.onrender.com/api-docs
+- **Health Check:** https://qaryati-api.onrender.com/api/v1/health/ready
+
+The deployment confirms that the backend application can run successfully in a hosted environment with its PostgreSQL database. The deployment verification is separate from the project's documented local functional and performance testing.
 ## Final Verification Summary
 
 The project has demonstrated successful implementation and verification of its core backend functionality, including:

@@ -55,7 +55,27 @@ Use a 12–128 character password. This command refuses to replace an existing u
 
 5. `POST /api/v1/auth/login`, then use the returned token in Swagger's **Authorize** dialog. Register collaborators with `/auth/register`; an administrator grants EDITOR or VERIFIER using `/auth/users/{id}/role`.
 
-`docker compose down` stops containers and retains the volume. Do not use `down -v` against data you need. Existing data requires a backup before migration. No deployment to an external service has been performed.
+`docker compose down` stops containers and retains the volume. Do not use `down -v` against data you need. Existing data requires a backup before migration. 
+
+## Live Backend Deployment — Render
+
+The Qaryati Backend was successfully deployed on Render on 30 November 2026 using Docker and PostgreSQL 17.
+
+### Deployment Links
+
+- **Backend URL:** https://qaryati-api.onrender.com
+- **Swagger API Documentation:** https://qaryati-api.onrender.com/api-docs
+- **Health Check:** https://qaryati-api.onrender.com/api/v1/health/ready
+
+### Deployment Verification
+
+- Docker image built successfully.
+- PostgreSQL database connection established.
+- All four Prisma migrations applied successfully.
+- NestJS application started successfully.
+- Health check returned HTTP 200.
+- Swagger API documentation is accessible.
+- Render deployment status: **Live**.
 
 ## Local development
 

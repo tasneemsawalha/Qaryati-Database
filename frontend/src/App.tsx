@@ -7,6 +7,7 @@ import VillageFormPage from './pages/VillageFormPage';
 import LoginPage from './pages/LoginPage';
 import StatsPage from './pages/StatsPage';
 import AdminPage from './pages/AdminPage';
+import MapPage from './pages/MapPage';
 
 export default function App() {
   const { user, logout, can } = useAuth();
@@ -25,6 +26,7 @@ export default function App() {
             <NavLink to="/" end>
               القرى
             </NavLink>
+            <NavLink to="/map">الخريطة</NavLink>
             <NavLink to="/stats">إحصائيات</NavLink>
             {can('EDITOR', 'ADMIN') && <NavLink to="/villages/new">+ قرية جديدة</NavLink>}
             {can('ADMIN') && <NavLink to="/admin">الإدارة</NavLink>}
@@ -51,6 +53,7 @@ export default function App() {
           <Route path="/villages/new" element={<VillageFormPage />} />
           <Route path="/villages/:id" element={<VillagePage />} />
           <Route path="/villages/:id/edit" element={<VillageFormPage />} />
+          <Route path="/map" element={<MapPage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/admin" element={<AdminPage />} />

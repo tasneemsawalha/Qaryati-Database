@@ -31,6 +31,7 @@ Built with **NestJS 12 · TypeScript · PostgreSQL 17 · Prisma 7 · Docker**. T
 
 | What | Where |
 |---|---|
+| **Live website** (Arabic / English, works on mobile) | https://tasneemsawalha.github.io/Qaryati-Database/ |
 | Live API | https://qaryati-api.onrender.com |
 | Live Swagger documentation | https://qaryati-api.onrender.com/api-docs |
 | Health check | https://qaryati-api.onrender.com/api/v1/health/ready |
@@ -38,7 +39,7 @@ Built with **NestJS 12 · TypeScript · PostgreSQL 17 · Prisma 7 · Docker**. T
 | Local web UI (Docker) | http://localhost:8080 |
 | Exported OpenAPI spec | [`docs/openapi.json`](docs/openapi.json) |
 
-> The free Render plan stops idle services. The first request after a pause can take about a minute while the service wakes up.
+> The free Render plan stops idle services. The first request after a pause can take about a minute while the service wakes up; the website shows a "waking the server" message while it waits.
 
 ## Team and responsibilities
 
@@ -253,6 +254,8 @@ The backend was deployed on Render on 30 November 2026 using Docker and PostgreS
 
 Latest verification: [VERIFICATION.md](docs/VERIFICATION.md).
 
+For the public website to call the API, Render's `CORS_ORIGINS` environment variable must include `https://tasneemsawalha.github.io` (comma-separated with any existing origins).
+
 ## Local development
 
 Use Node **24.9 or newer**, npm, and PostgreSQL. The NestJS 12 packages use ESM; Node 24 supports loading them from this project's existing CommonJS output.
@@ -287,24 +290,39 @@ To run both suites with isolated container infrastructure, use `docker compose -
 
 ## Real village data
 
-[`seed/real-villages.json`](seed/README.md) contains 9 real Palestinian villages from 6 governorates (Sebastia, Beita, Battir, Taybeh, Jifna, Aboud, Arraba, Deir Istiya, Kafr Qaddum). Every figure carries its source, unknown values stay empty, and one deliberate example keeps two conflicting 1997 population figures from different sources. Load it through the API with an Editor or Admin account:
+[`seed/real-villages.json`](seed/README.md) contains 17 real Palestinian villages from 9 governorates (Sebastia, Beita, Battir, Taybeh, Jifna, Aboud, Arraba, Deir Istiya, Kafr Qaddum, Bil'in, Burqin, Zababdeh, 'Aqqaba, Al-Auja, Al-Walaja, Wadi Fukin, Anabta). Every figure carries its source, unknown values stay empty, and one deliberate example keeps two conflicting 1997 population figures from different sources. Load it through the API with an Editor or Admin account:
 
 ```sh
 SEED_EMAIL=you@example.com SEED_PASSWORD='your-password' npm run seed:villages
 ```
 
+The script waits and retries when it reaches the API rate limit. On a deployment without a terminal (such as Render), an Admin can load the same file from the website: **Admin → Import the real villages**.
+
 ## Web UI
 
-An optional React + Vite interface (Arabic, right-to-left) built only on the public API. It includes a village map drawn from stored coordinates over an offline Natural Earth base map (public domain), so no external map service is needed. Buttons follow the user's role, while the backend still enforces every permission. Details: [frontend/README.md](frontend/README.md).
+A React + Vite website built only on the public API, published on GitHub Pages: **https://tasneemsawalha.github.io/Qaryati-Database/**. Buttons follow the user's role, while the backend still enforces every permission. Details: [frontend/README.md](frontend/README.md).
 
-![Home page with search and village cards](docs/screenshots/01-home.jpg)
+| Feature | Notes |
+|---|---|
+| Arabic and English | One click switches language and direction (RTL / LTR); names, governorates, labels and numbers follow the language |
+| Light and dark themes | Follows the device setting at first; the choice is remembered |
+| Living map | Each village is a circle sized by its population in the chosen census year; ▶ plays through the years. Filter by governorate, click a village for a population chart and growth since the previous record. Offline Natural Earth base map (public domain), no tile service |
+| Mobile friendly | Menu, map, timeline and tables adapt to small screens |
+| Admin import | Loads the sourced seed villages through the API, waiting on rate limits |
+| Server wake-up notice | Explains the delay while the free Render instance starts |
 
-![Village page with identity, geography and sources](docs/screenshots/02-village.jpg)
+![Home page with search, governorate filters and village cards](docs/screenshots/01-home.jpg)
 
-![Map of villages with sourced coordinates](docs/screenshots/09-map.jpg)
+![Living map: circles sized by population, with a timeline and a village preview](docs/screenshots/09-map.jpg)
+
+![The map in English and dark mode, in 1945](docs/screenshots/10-map-dark-en.jpg)
 
 <details>
-<summary><b>More screenshots</b> (timeline, population, editing, audit log, statistics, mobile)</summary>
+<summary><b>More screenshots</b> (village page, timeline, population, editing, audit log, statistics, admin, mobile)</summary>
+
+**Village page:** identity, geography and sources, with a small map
+
+![Village page](docs/screenshots/02-village.jpg)
 
 **Timeline:** historical events ordered by year
 
@@ -313,6 +331,10 @@ An optional React + Vite interface (Arabic, right-to-left) built only on the pub
 **Population history:** two sources disagree for 1997, and both records are kept
 
 ![Population history](docs/screenshots/04-population.jpg)
+
+**English and dark mode:** population chart and records with their sources
+
+![Village page in English and dark mode](docs/screenshots/11-village-dark-en.jpg)
 
 **Editing:** validation errors from the API are shown to the user
 
@@ -326,9 +348,13 @@ An optional React + Vite interface (Arabic, right-to-left) built only on the pub
 
 ![Statistics](docs/screenshots/07-stats.jpg)
 
-**Mobile:** responsive layout
+**Admin:** role changes and the import of the real villages
 
-<img src="docs/screenshots/08-mobile.jpg" alt="Mobile layout" width="320">
+![Admin page](docs/screenshots/13-admin.jpg)
+
+**Mobile:** home page and the living map
+
+<img src="docs/screenshots/08-mobile.jpg" alt="Mobile home page" width="300"> <img src="docs/screenshots/12-mobile-map.jpg" alt="Mobile map" width="300">
 
 </details>
 

@@ -667,7 +667,86 @@ a.source-link {
   max-width: 420px;
 }
 
+/* ---------- map ---------- */
+.village-map {
+  width: 100%;
+  border-radius: 10px;
+  background: #c9e0f0;
+  margin-top: 10px;
+  z-index: 0;
+}
+.map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 16px;
+  align-items: start;
+}
+.map-card {
+  padding: 10px;
+}
+.map-list {
+  max-height: 600px;
+  overflow: auto;
+}
+.map-list li {
+  padding: 6px 0;
+}
+.map-legend {
+  display: flex;
+  gap: 18px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  padding: 8px 4px 0;
+}
+.dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  vertical-align: -1px;
+  border: 2px solid #fffaf3;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.dot-verified {
+  background: #5b7330;
+}
+.dot-draft {
+  background: var(--rose);
+}
+.map-city span,
+.map-water span {
+  display: block;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  pointer-events: none;
+}
+.map-city span {
+  font-size: 12px;
+  color: #84705f;
+}
+.map-water span {
+  font-size: 13px;
+  font-style: italic;
+  color: #5f8fb4;
+}
+.map-tip {
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  text-align: right;
+  direction: rtl;
+}
+.small {
+  font-size: 0.8rem;
+}
+.leaflet-container {
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  direction: ltr; /* Leaflet positions overlays with left offsets */
+}
+
 @media (max-width: 720px) {
+  .map-layout {
+    grid-template-columns: 1fr;
+  }
   .hero {
     background:
       linear-gradient(to top, rgba(46, 22, 18, 0.85) 0%, rgba(46, 22, 18, 0.6) 60%, rgba(46, 22, 18, 0.35) 100%),

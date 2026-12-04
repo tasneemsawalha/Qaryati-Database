@@ -7,15 +7,15 @@ import type { SchemaObject } from '@nestjs/swagger';
 export function createDocumentation(app: INestApplication) {
   const config = new DocumentBuilder()
     .setTitle('Qaryati API')
-   .setDescription(
-  [
-    'Qaryati is a Palestinian villages knowledge platform featuring a NestJS REST API and an optional Arabic right-to-left React frontend.',
-    'The backend is successfully deployed on Render using Docker and PostgreSQL 17. Live API documentation: https://qaryati-api.onrender.com/api-docs. Frontend source code is available in the frontend/ directory on GitHub.',
-    'The API supports village identity, geography, population history, heritage, landmarks, agriculture, economy, community information, audit logs, verification, and geocoding.',
-    'Public reads include DRAFT records. Register as READER; administrators assign write roles. Updates, verification and deletion require current record version; creation does not. API v1 is independent of record version.',
-    'Sign in at POST /api/v1/auth/login, copy accessToken into Authorize (token only). Expired/revoked sessions require a new login. Passwords are 12–128 characters. Unknown body/query fields are rejected. Examples are synthetic.',
-  ].join('\n\n'),
-)
+    .setDescription(
+      [
+        'Qaryati is a Palestinian villages knowledge platform featuring a NestJS REST API and an optional Arabic right-to-left React frontend.',
+        'The backend is successfully deployed on Render using Docker and PostgreSQL 17. Live API documentation: https://qaryati-api.onrender.com/api-docs. Frontend source code is available in the frontend/ directory on GitHub.',
+        'The API supports village identity, geography, population history, heritage, landmarks, agriculture, economy, community information, audit logs, verification, and geocoding.',
+        'Public reads include DRAFT records. Register as READER; administrators assign write roles. Updates, verification and deletion require current record version; creation does not. API v1 is independent of record version.',
+        'Sign in at POST /api/v1/auth/login, copy accessToken into Authorize (token only). Expired/revoked sessions require a new login. Passwords are 12–128 characters. Unknown body/query fields are rejected. Examples are synthetic.',
+      ].join('\n\n'),
+    )
     .setVersion('1.0')
     .addBearerAuth()
     .build();

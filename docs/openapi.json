@@ -4487,7 +4487,7 @@
   },
   "info": {
     "title": "Qaryati API",
-    "description": "Palestinian village knowledge. Public reads include DRAFT records. Register as READER; administrators assign write roles. Updates, verification and deletion require current record version; creation does not. API v1 is independent of record version. Sign in at POST /api/v1/auth/login, copy accessToken into Authorize (token only). Expired/revoked sessions require a new login. Passwords are 12–128 characters. Unknown body/query fields are rejected. Examples are synthetic.",
+    "description": "Qaryati is a Palestinian villages knowledge platform featuring a NestJS REST API and an optional Arabic right-to-left React frontend.\n\nThe backend is successfully deployed on Render using Docker and PostgreSQL 17. Live API documentation: https://qaryati-api.onrender.com/api-docs. Frontend source code is available in the frontend/ directory on GitHub.\n\nThe API supports village identity, geography, population history, heritage, landmarks, agriculture, economy, community information, audit logs, verification, and geocoding.\n\nPublic reads include DRAFT records. Register as READER; administrators assign write roles. Updates, verification and deletion require current record version; creation does not. API v1 is independent of record version.\n\nSign in at POST /api/v1/auth/login, copy accessToken into Authorize (token only). Expired/revoked sessions require a new login. Passwords are 12–128 characters. Unknown body/query fields are rejected. Examples are synthetic.",
     "version": "1.0",
     "contact": {}
   },

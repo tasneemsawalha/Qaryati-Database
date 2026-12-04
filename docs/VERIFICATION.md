@@ -1,6 +1,6 @@
 # Verification Evidence and Outstanding Work
 
-**Updated:** 27 November 2026
+**Updated:** 4 December 2026
 
 This document summarizes the project's implementation verification, runtime testing, security improvements, performance evaluation, and remaining delivery considerations.
 
@@ -212,6 +212,20 @@ The Qaryati Backend was successfully deployed to Render using Docker and a manag
 - **Health Check:** https://qaryati-api.onrender.com/api/v1/health/ready
 
 The deployment confirms that the backend application can run successfully in a hosted environment with its PostgreSQL database. The deployment verification is separate from the project's documented local functional and performance testing.
+## Final Repository Verification — 4 December 2026
+
+Checked against the current `main` branch on GitHub:
+
+- NestJS production build completed with no errors.
+- **18 out of 18 unit and HTTP test suites passed (137 out of 137 tests).**
+- Real PostgreSQL integration test passed (1/1).
+- Frontend production build (`frontend/`) completed successfully.
+- OpenAPI structural validation (`scripts/check-openapi.cjs`) passed, and `docs/openapi.json` was re-exported so it matches the current Swagger description.
+- GitHub Actions `verify` workflow passed.
+- Render deployment: `/api/v1/health/ready` returned `{"status":"ready"}`, Swagger UI loaded at `/api-docs`, and `/api/v1/villages` responded. The free Render plan stops idle services, so the first request can take about a minute while the service wakes up.
+
+Earlier sections keep the test counts that were current on their dates.
+
 ## Final Verification Summary
 
 The project has demonstrated successful implementation and verification of its core backend functionality, including:

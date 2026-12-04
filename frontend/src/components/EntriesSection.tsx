@@ -2,15 +2,36 @@ import { useCallback, useEffect, useState } from 'react';
 import { entries } from '../api/endpoints';
 import type { EntryKind, KnowledgeEntry, Page } from '../api/types';
 import { useAuth } from '../auth';
-import { KIND_LABEL, KIND_SINGULAR } from '../labels';
-import { Empty, ErrorBox, Field, Loading, Source, StatusBadge, useAction } from './ui';
+import { KIND_LABEL, KIND_SINGULAR, L, type Bi } from '../labels';
+import { usePrefs } from '../prefs';
+import {
+  Empty,
+  ErrorBox,
+  Field,
+  Loading,
+  Source,
+  StatusBadge,
+  useAction,
+} from './ui';
 
-const CATEGORY_HINT: Record<EntryKind, string> = {
-  EVENT: 'مثلاً: سياسي، اجتماعي',
-  LANDMARK: 'مثلاً: عين ماء، مقام، موقع أثري، مطل',
-  HERITAGE: 'مثلاً: حرفة، طعام، ممارسة زراعية',
-  ECONOMY: 'مثلاً: زيتون، حبوب، صناعة',
-  FACILITY: 'مثلاً: مدرسة، عيادة، مكتبة، ملعب',
+const CATEGORY_HINT: Record<EntryKind, Bi> = {
+  EVENT: { ar: 'مثلاً: سياسي، اجتماعي', en: 'e.g. political, social' },
+  LANDMARK: {
+    ar: 'مثلاً: عين ماء، مقام، موقع أثري، مطل',
+    en: 'e.g. spring, shrine, archaeological site, viewpoint',
+  },
+  HERITAGE: {
+    ar: 'مثلاً: حرفة، طعام، ممارسة زراعية',
+    en: 'e.g. craft, food, farming practice',
+  },
+  ECONOMY: {
+    ar: 'مثلاً: زيتون، حبوب، صناعة',
+    en: 'e.g. olives, grain, industry',
+  },
+  FACILITY: {
+    ar: 'مثلاً: مدرسة، عيادة، مكتبة، ملعب',
+    en: 'e.g. school, clinic, library, pitch',
+  },
 };
 
 export default function EntriesSection({
@@ -21,6 +42,7 @@ export default function EntriesSection({
   kind: EntryKind;
 }) {
   const { can } = useAuth();
+  const { t } = usePrefs();
   const [page, setPage] = useState<Page<KnowledgeEntry> | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [editing, setEditing] = useState<KnowledgeEntry | 'new' | null>(null);
@@ -37,14 +59,19 @@ export default function EntriesSection({
   return (
     <section>
       <div className="section-head">
-        <h2>{KIND_LABEL[kind]}</h2>
+        <h2>{L(KIND_LABEL[kind])}</h2>
         {can('EDITOR', 'ADMIN') && editing === null && (
-          <button onClick={() => setEditing('new')}>+ إضافة {KIND_SINGULAR[kind]}</button>
+          <button onClick={() => setEditing('new')}>
+            + {t('إضافة', 'Add')} {L(KIND_SINGULAR[kind])}
+          </button>
         )}
       </div>
       {kind === 'FACILITY' && (
         <p className="muted">
-          معلومات المرافق للتعريف فقط — المشروع ليس نظاماً لتقديم الشكاوى أو إدارة الخدمات.
+          {t(
+            'معلومات المرافق للتعريف فقط — المشروع ليس نظاماً لتقديم الشكاوى أو إدارة الخدمات.',
+            'Facility information is descriptive only — this is not a complaints or service-management system.',
+          )}
         </p>
       )}
       {editing && (
@@ -55,7 +82,8 @@ export default function EntriesSection({
           onCancel={() => setEditing(null)}
           onSave={(body) =>
             action.run(async () => {
-              if (editing === 'new') await entries.create(villageId, { ...body, kind });
+              if (editing === 'new')
+                await entries.create(villageId, { ...body, kind });
               else
                 await entries.update(villageId, editing.id, {
                   ...body,
@@ -68,25 +96,39 @@ export default function EntriesSection({
         />
       )}
       <ErrorBox error={action.error} />
-      {page.data.length === 0 && <Empty>لا توجد مدخلات بعد.</Empty>}
+      {page.data.length === 0 && (
+        <Empty>{t('لا توجد مدخلات بعد.', 'No entries yet.')}</Empty>
+      )}
       <div className={kind === 'EVENT' ? 'timeline' : 'grid'}>
         {page.data.map((e) => (
           <div key={e.id} className="card entry">
             <div className="card-head">
-              <h3>
-                {kind === 'EVENT' && e.year != null && <span className="year">{e.year}</span>}
+              <h3 dir="auto">
+                {kind === 'EVENT' && e.year != null && (
+                  <span className="year">{e.year}</span>
+                )}
                 {e.title}
               </h3>
               <StatusBadge status={e.status} />
             </div>
-            {e.category && <span className="chip">{e.category}</span>}
-            <p className="prose">{e.description}</p>
-            {kind !== 'EVENT' && e.year != null && <p className="muted">السنة: {e.year}</p>}
+            {e.category && (
+              <span className="chip" dir="auto">
+                {e.category}
+              </span>
+            )}
+            <p className="prose" dir="auto">
+              {e.description}
+            </p>
+            {kind !== 'EVENT' && e.year != null && (
+              <p className="muted">
+                {t('السنة', 'Year')}: {e.year}
+              </p>
+            )}
             <Source>{e.source}</Source>
             <div className="row-actions">
               {can('EDITOR', 'ADMIN') && (
                 <button className="link" onClick={() => setEditing(e)}>
-                  تعديل
+                  {t('تعديل', 'Edit')}
                 </button>
               )}
               {can('VERIFIER', 'ADMIN') && e.status === 'DRAFT' && (
@@ -99,21 +141,21 @@ export default function EntriesSection({
                     })
                   }
                 >
-                  توثيق
+                  {t('توثيق', 'Verify')}
                 </button>
               )}
               {can('ADMIN') && (
                 <button
                   className="link danger"
                   onClick={() =>
-                    confirm(`حذف "${e.title}"؟`) &&
+                    confirm(t(`حذف "${e.title}"؟`, `Delete "${e.title}"?`)) &&
                     action.run(async () => {
                       await entries.remove(villageId, e.id, e.version);
                       load();
                     })
                   }
                 >
-                  حذف
+                  {t('حذف', 'Delete')}
                 </button>
               )}
             </div>
@@ -137,6 +179,7 @@ function EntryForm({
   onSave: (body: Record<string, unknown>) => void;
   onCancel: () => void;
 }) {
+  const { t } = usePrefs();
   const [d, setD] = useState({
     title: initial?.title ?? '',
     description: initial?.description ?? '',
@@ -169,17 +212,28 @@ function EntryForm({
         });
       }}
     >
-      <Field label="العنوان">
+      <Field label={t('العنوان', 'Title')}>
         <input required value={d.title} onChange={set('title')} />
       </Field>
-      <Field label="الوصف">
-        <textarea required rows={4} value={d.description} onChange={set('description')} />
+      <Field label={t('الوصف', 'Description')}>
+        <textarea
+          required
+          rows={4}
+          value={d.description}
+          onChange={set('description')}
+        />
       </Field>
       <div className="row">
-        <Field label="التصنيف" hint={CATEGORY_HINT[kind]}>
+        <Field label={t('التصنيف', 'Category')} hint={L(CATEGORY_HINT[kind])}>
           <input value={d.category} onChange={set('category')} />
         </Field>
-        <Field label={kind === 'EVENT' ? 'السنة (إلزامية)' : 'السنة'}>
+        <Field
+          label={
+            kind === 'EVENT'
+              ? t('السنة (إلزامية)', 'Year (required)')
+              : t('السنة', 'Year')
+          }
+        >
           <input
             type="number"
             required={kind === 'EVENT'}
@@ -191,23 +245,43 @@ function EntryForm({
       </div>
       {kind !== 'EVENT' && kind !== 'ECONOMY' && (
         <div className="row">
-          <Field label="خط العرض">
-            <input type="number" step="any" min={-90} max={90} value={d.latitude} onChange={set('latitude')} />
+          <Field label={t('خط العرض', 'Latitude')}>
+            <input
+              type="number"
+              step="any"
+              min={-90}
+              max={90}
+              value={d.latitude}
+              onChange={set('latitude')}
+            />
           </Field>
-          <Field label="خط الطول">
-            <input type="number" step="any" min={-180} max={180} value={d.longitude} onChange={set('longitude')} />
+          <Field label={t('خط الطول', 'Longitude')}>
+            <input
+              type="number"
+              step="any"
+              min={-180}
+              max={180}
+              value={d.longitude}
+              onChange={set('longitude')}
+            />
           </Field>
         </div>
       )}
-      <Field label="المصدر" hint="إلزامي — كتاب، أرشيف، مقابلة موثقة، موقع رسمي…">
+      <Field
+        label={t('المصدر', 'Source')}
+        hint={t(
+          'إلزامي — كتاب، أرشيف، مقابلة موثقة، موقع رسمي…',
+          'Required — a book, archive, recorded interview, official website…',
+        )}
+      >
         <input required value={d.source} onChange={set('source')} />
       </Field>
       <div className="form-actions">
         <button className="primary" disabled={busy}>
-          حفظ
+          {t('حفظ', 'Save')}
         </button>
         <button type="button" onClick={onCancel}>
-          إلغاء
+          {t('إلغاء', 'Cancel')}
         </button>
       </div>
     </form>

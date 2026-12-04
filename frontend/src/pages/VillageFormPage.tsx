@@ -1,10 +1,23 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { geocoding, villages } from '../api/endpoints';
-import type { Alias, GeocodingResult, NameType, NearbyPlace, Village } from '../api/types';
+import type {
+  Alias,
+  GeocodingResult,
+  NameType,
+  NearbyPlace,
+  Village,
+} from '../api/types';
 import { useAuth } from '../auth';
 import { ErrorBox, Field, Loading, useAction } from '../components/ui';
-import { GOVERNORATES, NAME_TYPE_LABEL, RELATION_LABEL } from '../labels';
+import {
+  GOVERNORATES,
+  L,
+  NAME_TYPE_LABEL,
+  RELATION_LABEL,
+  govName,
+} from '../labels';
+import { usePrefs } from '../prefs';
 
 const TEXT_FIELDS = [
   'arabicName',
@@ -18,7 +31,12 @@ const TEXT_FIELDS = [
   'historicalOverview',
   'historySource',
 ] as const;
-const NUMBER_FIELDS = ['latitude', 'longitude', 'elevationMeters', 'landAreaKm2'] as const;
+const NUMBER_FIELDS = [
+  'latitude',
+  'longitude',
+  'elevationMeters',
+  'landAreaKm2',
+] as const;
 type TextKey = (typeof TEXT_FIELDS)[number];
 type NumberKey = (typeof NUMBER_FIELDS)[number];
 type Form = Record<TextKey | NumberKey, string>;
@@ -39,6 +57,7 @@ export default function VillageFormPage() {
   const id = params.id ? Number(params.id) : null;
   const navigate = useNavigate();
   const { can, ready } = useAuth();
+  const { t } = usePrefs();
   const [original, setOriginal] = useState<Village | null>(null);
   const [form, setForm] = useState<Form>(emptyForm);
   const [aliases, setAliases] = useState<Alias[]>([]);
@@ -54,7 +73,9 @@ export default function VillageFormPage() {
       .then((v) => {
         setOriginal(v);
         setForm(fromVillage(v));
-        setAliases(v.aliases.map(({ value, type, source }) => ({ value, type, source })));
+        setAliases(
+          v.aliases.map(({ value, type, source }) => ({ value, type, source })),
+        );
         setNearby(v.nearbyPlaces ?? []);
       })
       .catch(save.setError);
@@ -62,27 +83,48 @@ export default function VillageFormPage() {
 
   if (!ready) return <Loading />;
   if (!can('EDITOR', 'ADMIN'))
-    return <p className="empty">إضافة وتعديل القرى متاحة للمحرر أو المسؤول فقط.</p>;
-  if (id && !original) return save.error ? <ErrorBox error={save.error} /> : <Loading />;
+    return (
+      <p className="empty">
+        {t(
+          'إضافة وتعديل القرى متاحة للمحرر أو المسؤول فقط.',
+          'Adding and editing villages is available to editors and admins only.',
+        )}
+      </p>
+    );
+  if (id && !original)
+    return save.error ? <ErrorBox error={save.error} /> : <Loading />;
 
-  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
-    setForm({ ...form, [k]: e.target.value });
+  const set =
+    (k: keyof Form) =>
+    (
+      e: React.ChangeEvent<
+        HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+      >,
+    ) =>
+      setForm({ ...form, [k]: e.target.value });
 
   function payload() {
     // On create, omit empty optional fields. On edit, send null to clear them.
     const empty = id ? null : undefined;
     const body: Record<string, unknown> = {};
     for (const k of TEXT_FIELDS) body[k] = form[k].trim() || empty;
-    for (const k of NUMBER_FIELDS) body[k] = form[k].trim() === '' ? empty : Number(form[k]);
+    for (const k of NUMBER_FIELDS)
+      body[k] = form[k].trim() === '' ? empty : Number(form[k]);
     body.aliases = aliases
       .filter((a) => a.value.trim())
-      .map((a) => ({ value: a.value.trim(), type: a.type, ...(a.source?.trim() ? { source: a.source.trim() } : {}) }));
+      .map((a) => ({
+        value: a.value.trim(),
+        type: a.type,
+        ...(a.source?.trim() ? { source: a.source.trim() } : {}),
+      }));
     body.nearbyPlaces = nearby
       .filter((p) => p.name.trim())
       .map((p) => ({
         name: p.name.trim(),
         relationship: p.relationship,
-        ...(p.distanceKm != null && !Number.isNaN(p.distanceKm) ? { distanceKm: p.distanceKm } : {}),
+        ...(p.distanceKm != null && !Number.isNaN(p.distanceKm)
+          ? { distanceKm: p.distanceKm }
+          : {}),
       }));
     if (id) body.version = original!.version;
     return body;
@@ -90,10 +132,17 @@ export default function VillageFormPage() {
 
   return (
     <section className="form-page">
-      <h1>{id ? `تعديل: ${original?.arabicName}` : 'إضافة قرية جديدة'}</h1>
+      <h1>
+        {id
+          ? `${t('تعديل', 'Edit')}: ${original?.arabicName}`
+          : t('إضافة قرية جديدة', 'Add a new village')}
+      </h1>
       {id && (
         <p className="notice">
-          أي تعديل يعيد حالة القرية إلى "مسودة" حتى يوثّقها مدقق من جديد.
+          {t(
+            'أي تعديل يعيد حالة القرية إلى "مسودة" حتى يوثّقها مدقق من جديد.',
+            'Any edit returns the village to "Draft" until a verifier reviews it again.',
+          )}
         </p>
       )}
       <form
@@ -107,102 +156,204 @@ export default function VillageFormPage() {
         }}
       >
         <fieldset className="card">
-          <legend>الهوية والأسماء</legend>
+          <legend>{t('الهوية والأسماء', 'Identity & names')}</legend>
           <div className="row">
-            <Field label="الاسم العربي *">
-              <input required value={form.arabicName} onChange={set('arabicName')} />
+            <Field label={t('الاسم العربي *', 'Arabic name *')}>
+              <input
+                required
+                dir="rtl"
+                lang="ar"
+                value={form.arabicName}
+                onChange={set('arabicName')}
+              />
             </Field>
-            <Field label="الاسم بالإنجليزية">
-              <input dir="ltr" value={form.englishName} onChange={set('englishName')} />
+            <Field label={t('الاسم بالإنجليزية', 'English name')}>
+              <input
+                dir="ltr"
+                value={form.englishName}
+                onChange={set('englishName')}
+              />
             </Field>
           </div>
-          <Field label="معنى / أصل التسمية">
-            <textarea rows={2} value={form.nameOrigin} onChange={set('nameOrigin')} />
+          <Field
+            label={t('معنى / أصل التسمية', 'Meaning / origin of the name')}
+          >
+            <textarea
+              rows={2}
+              value={form.nameOrigin}
+              onChange={set('nameOrigin')}
+            />
           </Field>
-          <Field label="مصدر أصل التسمية" hint="مطلوب إذا كتبتِ أصل التسمية">
+          <Field
+            label={t('مصدر أصل التسمية', 'Source for the name origin')}
+            hint={t(
+              'مطلوب إذا كتبت أصل التسمية',
+              'Required when a name origin is given',
+            )}
+          >
             <input
               value={form.nameOriginSource}
               onChange={set('nameOriginSource')}
               required={!!form.nameOrigin.trim()}
             />
           </Field>
-          <h4>أسماء بديلة / قديمة / تهجئات</h4>
+          <h4>
+            {t(
+              'أسماء بديلة / قديمة / تهجئات',
+              'Alternative / old names and spellings',
+            )}
+          </h4>
           {aliases.map((a, i) => (
             <div className="row repeat" key={i}>
               <input
-                placeholder="الاسم"
+                placeholder={t('الاسم', 'Name')}
                 value={a.value}
-                onChange={(e) => setAliases(aliases.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))}
+                onChange={(e) =>
+                  setAliases(
+                    aliases.map((x, j) =>
+                      j === i ? { ...x, value: e.target.value } : x,
+                    ),
+                  )
+                }
               />
               <select
                 value={a.type}
                 onChange={(e) =>
-                  setAliases(aliases.map((x, j) => (j === i ? { ...x, type: e.target.value as NameType } : x)))
+                  setAliases(
+                    aliases.map((x, j) =>
+                      j === i ? { ...x, type: e.target.value as NameType } : x,
+                    ),
+                  )
                 }
               >
-                {(Object.keys(NAME_TYPE_LABEL) as NameType[]).map((t) => (
-                  <option key={t} value={t}>
-                    {NAME_TYPE_LABEL[t]}
+                {(Object.keys(NAME_TYPE_LABEL) as NameType[]).map((nt) => (
+                  <option key={nt} value={nt}>
+                    {L(NAME_TYPE_LABEL[nt])}
                   </option>
                 ))}
               </select>
               <input
-                placeholder="المصدر (اختياري)"
+                placeholder={t('المصدر (اختياري)', 'Source (optional)')}
                 value={a.source ?? ''}
-                onChange={(e) => setAliases(aliases.map((x, j) => (j === i ? { ...x, source: e.target.value } : x)))}
+                onChange={(e) =>
+                  setAliases(
+                    aliases.map((x, j) =>
+                      j === i ? { ...x, source: e.target.value } : x,
+                    ),
+                  )
+                }
               />
-              <button type="button" className="link danger" onClick={() => setAliases(aliases.filter((_, j) => j !== i))}>
+              <button
+                type="button"
+                className="link danger"
+                onClick={() => setAliases(aliases.filter((_, j) => j !== i))}
+              >
                 ✕
               </button>
             </div>
           ))}
-          <button type="button" onClick={() => setAliases([...aliases, { value: '', type: 'ALTERNATIVE' }])}>
-            + اسم
+          <button
+            type="button"
+            onClick={() =>
+              setAliases([...aliases, { value: '', type: 'ALTERNATIVE' }])
+            }
+          >
+            + {t('اسم', 'name')}
           </button>
         </fieldset>
 
         <fieldset className="card">
-          <legend>التبعية الإدارية</legend>
+          <legend>{t('التبعية الإدارية', 'Administration')}</legend>
           <div className="row">
-            <Field label="المحافظة *">
-              <input list="governorates" required value={form.governorate} onChange={set('governorate')} />
-              <datalist id="governorates">
+            <Field label={t('المحافظة *', 'Governorate *')}>
+              <select
+                required
+                value={form.governorate}
+                onChange={set('governorate')}
+              >
+                <option value="">{t('— اختر —', '— choose —')}</option>
                 {GOVERNORATES.map((g) => (
-                  <option key={g} value={g} />
+                  <option key={g} value={g}>
+                    {govName(g)}
+                  </option>
                 ))}
-              </datalist>
+                {form.governorate &&
+                  !GOVERNORATES.includes(form.governorate) && (
+                    <option value={form.governorate}>{form.governorate}</option>
+                  )}
+              </select>
             </Field>
-            <Field label="الهيئة المحلية / المجلس">
+            <Field label={t('الهيئة المحلية / المجلس', 'Local council')}>
               <input value={form.localCouncil} onChange={set('localCouncil')} />
             </Field>
           </div>
-          <Field label="العلاقة مع البلدية" hint="مثلاً: مجلس قروي مستقل، تتبع لبلدية …">
-            <input value={form.municipalityRelationship} onChange={set('municipalityRelationship')} />
+          <Field
+            label={t('العلاقة مع البلدية', 'Municipal status')}
+            hint={t(
+              'مثلاً: مجلس قروي مستقل، تتبع لبلدية …',
+              'e.g. independent village council, part of … municipality',
+            )}
+          >
+            <input
+              value={form.municipalityRelationship}
+              onChange={set('municipalityRelationship')}
+            />
           </Field>
         </fieldset>
 
         <fieldset className="card">
-          <legend>الجغرافيا والموقع</legend>
-          <Field label="وصف الموقع">
-            <textarea rows={2} value={form.locationDescription} onChange={set('locationDescription')} />
+          <legend>{t('الجغرافيا والموقع', 'Geography & location')}</legend>
+          <Field label={t('وصف الموقع', 'Location description')}>
+            <textarea
+              rows={2}
+              value={form.locationDescription}
+              onChange={set('locationDescription')}
+            />
           </Field>
           <div className="row">
-            <Field label="خط العرض">
-              <input type="number" step="any" min={-90} max={90} value={form.latitude} onChange={set('latitude')} />
+            <Field label={t('خط العرض', 'Latitude')}>
+              <input
+                type="number"
+                step="any"
+                min={-90}
+                max={90}
+                value={form.latitude}
+                onChange={set('latitude')}
+              />
             </Field>
-            <Field label="خط الطول">
-              <input type="number" step="any" min={-180} max={180} value={form.longitude} onChange={set('longitude')} />
+            <Field label={t('خط الطول', 'Longitude')}>
+              <input
+                type="number"
+                step="any"
+                min={-180}
+                max={180}
+                value={form.longitude}
+                onChange={set('longitude')}
+              />
             </Field>
-            <Field label="الارتفاع (م)">
-              <input type="number" step="any" value={form.elevationMeters} onChange={set('elevationMeters')} />
+            <Field label={t('الارتفاع (م)', 'Elevation (m)')}>
+              <input
+                type="number"
+                step="any"
+                value={form.elevationMeters}
+                onChange={set('elevationMeters')}
+              />
             </Field>
-            <Field label="المساحة (كم²)">
-              <input type="number" step="any" min={0} value={form.landAreaKm2} onChange={set('landAreaKm2')} />
+            <Field label={t('المساحة (كم²)', 'Land area (km²)')}>
+              <input
+                type="number"
+                step="any"
+                min={0}
+                value={form.landAreaKm2}
+                onChange={set('landAreaKm2')}
+              />
             </Field>
           </div>
           <button
             type="button"
-            disabled={geoAction.busy || !(form.englishName || form.arabicName).trim()}
+            disabled={
+              geoAction.busy || !(form.englishName || form.arabicName).trim()
+            }
             onClick={async () => {
               const r = await geoAction.run(() =>
                 geocoding.search((form.englishName || form.arabicName).trim()),
@@ -210,16 +361,22 @@ export default function VillageFormPage() {
               if (r) setGeo(r);
             }}
           >
-            {geoAction.busy ? 'جارٍ البحث…' : '📍 اقترح الإحداثيات من خدمة خارجية'}
+            {geoAction.busy
+              ? t('جارٍ البحث…', 'Searching…')
+              : `📍 ${t('اقترح الإحداثيات من خدمة خارجية', 'Suggest coordinates from an external service')}`}
           </button>
           <ErrorBox error={geoAction.error} />
           {geo && (
             <div className="geo">
               <p className="muted">
-                {geo.meta.attribution} {geo.meta.cached && '(من الذاكرة المؤقتة)'} — اقتراحات
-                فقط، تأكدي من المكان قبل الحفظ.
+                {geo.meta.attribution}{' '}
+                {geo.meta.cached && t('(من الذاكرة المؤقتة)', '(cached)')} —{' '}
+                {t(
+                  'اقتراحات فقط، تأكد من المكان قبل الحفظ.',
+                  'suggestions only — check the place before saving.',
+                )}
               </p>
-              {geo.data.length === 0 && <p>لا نتائج.</p>}
+              {geo.data.length === 0 && <p>{t('لا نتائج.', 'No results.')}</p>}
               {geo.data.map((p, i) => (
                 <button
                   type="button"
@@ -244,27 +401,41 @@ export default function VillageFormPage() {
               ))}
             </div>
           )}
-          <h4>أماكن قريبة / مجاورة</h4>
+          <h4>{t('أماكن قريبة / مجاورة', 'Nearby / bordering places')}</h4>
           {nearby.map((p, i) => (
             <div className="row repeat" key={i}>
               <input
-                placeholder="اسم المكان"
+                placeholder={t('اسم المكان', 'Place name')}
                 value={p.name}
-                onChange={(e) => setNearby(nearby.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
+                onChange={(e) =>
+                  setNearby(
+                    nearby.map((x, j) =>
+                      j === i ? { ...x, name: e.target.value } : x,
+                    ),
+                  )
+                }
               />
               <select
                 value={p.relationship}
                 onChange={(e) =>
                   setNearby(
                     nearby.map((x, j) =>
-                      j === i ? { ...x, relationship: e.target.value as NearbyPlace['relationship'] } : x,
+                      j === i
+                        ? {
+                            ...x,
+                            relationship: e.target
+                              .value as NearbyPlace['relationship'],
+                          }
+                        : x,
                     ),
                   )
                 }
               >
-                {(Object.keys(RELATION_LABEL) as NearbyPlace['relationship'][]).map((r) => (
+                {(
+                  Object.keys(RELATION_LABEL) as NearbyPlace['relationship'][]
+                ).map((r) => (
                   <option key={r} value={r}>
-                    {RELATION_LABEL[r]}
+                    {L(RELATION_LABEL[r])}
                   </option>
                 ))}
               </select>
@@ -272,32 +443,59 @@ export default function VillageFormPage() {
                 type="number"
                 step="any"
                 min={0}
-                placeholder="المسافة كم"
+                placeholder={t('المسافة كم', 'Distance km')}
                 value={p.distanceKm ?? ''}
                 onChange={(e) =>
                   setNearby(
                     nearby.map((x, j) =>
-                      j === i ? { ...x, distanceKm: e.target.value === '' ? undefined : Number(e.target.value) } : x,
+                      j === i
+                        ? {
+                            ...x,
+                            distanceKm:
+                              e.target.value === ''
+                                ? undefined
+                                : Number(e.target.value),
+                          }
+                        : x,
                     ),
                   )
                 }
               />
-              <button type="button" className="link danger" onClick={() => setNearby(nearby.filter((_, j) => j !== i))}>
+              <button
+                type="button"
+                className="link danger"
+                onClick={() => setNearby(nearby.filter((_, j) => j !== i))}
+              >
                 ✕
               </button>
             </div>
           ))}
-          <button type="button" onClick={() => setNearby([...nearby, { name: '', relationship: 'NEARBY' }])}>
-            + مكان
+          <button
+            type="button"
+            onClick={() =>
+              setNearby([...nearby, { name: '', relationship: 'NEARBY' }])
+            }
+          >
+            + {t('مكان', 'place')}
           </button>
         </fieldset>
 
         <fieldset className="card">
-          <legend>لمحة تاريخية</legend>
-          <Field label="النبذة التاريخية">
-            <textarea rows={5} value={form.historicalOverview} onChange={set('historicalOverview')} />
+          <legend>{t('لمحة تاريخية', 'Historical overview')}</legend>
+          <Field label={t('النبذة التاريخية', 'History')}>
+            <textarea
+              rows={5}
+              value={form.historicalOverview}
+              onChange={set('historicalOverview')}
+            />
           </Field>
-          <Field label="مصدر النبذة" hint="مطلوب إذا كتبتِ نبذة تاريخية">
+          <Field
+            label={t('مصدر النبذة', 'Source for the history')}
+            hint={t(
+              'مطلوب إذا كتبت نبذة تاريخية',
+              'Required when a history is given',
+            )}
+          >
             <input
               value={form.historySource}
               onChange={set('historySource')}
@@ -309,10 +507,10 @@ export default function VillageFormPage() {
         <ErrorBox error={save.error} />
         <div className="form-actions">
           <button className="primary" disabled={save.busy}>
-            {save.busy ? 'جارٍ الحفظ…' : 'حفظ'}
+            {save.busy ? t('جارٍ الحفظ…', 'Saving…') : t('حفظ', 'Save')}
           </button>
           <button type="button" onClick={() => navigate(-1)}>
-            إلغاء
+            {t('إلغاء', 'Cancel')}
           </button>
         </div>
       </form>

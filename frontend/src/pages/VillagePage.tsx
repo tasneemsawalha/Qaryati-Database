@@ -3,20 +3,45 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { villages } from '../api/endpoints';
 import type { EntryKind, Village } from '../api/types';
 import { useAuth } from '../auth';
-import { ErrorBox, Loading, Source, SourceText, StatusBadge, useAction } from '../components/ui';
-import { KIND_LABEL, NAME_TYPE_LABEL, RELATION_LABEL, fmtDate, fmtNumber } from '../labels';
+import {
+  ErrorBox,
+  Loading,
+  Source,
+  SourceText,
+  StatusBadge,
+  useAction,
+} from '../components/ui';
+import {
+  KIND_LABEL,
+  L,
+  NAME_TYPE_LABEL,
+  RELATION_LABEL,
+  fmtDate,
+  fmtNumber,
+  govName,
+  villageAltName,
+  villageName,
+} from '../labels';
+import { usePrefs } from '../prefs';
 import PopulationSection from '../components/PopulationSection';
 import EntriesSection from '../components/EntriesSection';
 import AuditSection from '../components/AuditSection';
 import VillageMap from '../components/VillageMap';
 
 type Tab = 'overview' | 'population' | EntryKind | 'audit';
-const KINDS: EntryKind[] = ['EVENT', 'LANDMARK', 'HERITAGE', 'ECONOMY', 'FACILITY'];
+const KINDS: EntryKind[] = [
+  'EVENT',
+  'LANDMARK',
+  'HERITAGE',
+  'ECONOMY',
+  'FACILITY',
+];
 
 export default function VillagePage() {
   const id = Number(useParams().id);
   const navigate = useNavigate();
   const { can } = useAuth();
+  const { t } = usePrefs();
   const [village, setVillage] = useState<Village | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [tab, setTab] = useState<Tab>('overview');
@@ -32,10 +57,12 @@ export default function VillagePage() {
   const v = village;
 
   const tabs: [Tab, string][] = [
-    ['overview', 'نظرة عامة'],
-    ['population', 'السكان'],
-    ...KINDS.map((k) => [k, KIND_LABEL[k]] as [Tab, string]),
-    ...(can('VERIFIER', 'ADMIN') ? ([['audit', 'سجل التغييرات']] as [Tab, string][]) : []),
+    ['overview', t('نظرة عامة', 'Overview')],
+    ['population', t('السكان', 'Population')],
+    ...KINDS.map((k) => [k, L(KIND_LABEL[k])] as [Tab, string]),
+    ...(can('VERIFIER', 'ADMIN')
+      ? ([['audit', t('سجل التغييرات', 'Change log')]] as [Tab, string][])
+      : []),
   ];
 
   return (
@@ -43,21 +70,33 @@ export default function VillagePage() {
       <header className="village-head">
         <div>
           <p className="crumbs">
-            <Link to="/">القرى</Link> / محافظة {v.governorate}
+            <Link to="/">{t('القرى', 'Villages')}</Link> /{' '}
+            {t('محافظة', 'Governorate:')} {govName(v.governorate)}
           </p>
           <h1>
-            {v.arabicName} {v.englishName && <span className="latin">{v.englishName}</span>}
+            {villageName(v)}{' '}
+            {villageAltName(v) && (
+              <span
+                className={
+                  villageAltName(v) === v.englishName ? 'latin' : 'alt-name'
+                }
+              >
+                {villageAltName(v)}
+              </span>
+            )}
           </h1>
           <p className="muted">
             <StatusBadge status={v.status} />{' '}
-            {v.verifiedAt && `وُثّقت ${fmtDate(v.verifiedAt)} · `}
-            آخر تحديث {fmtDate(v.updatedAt)} · النسخة {v.version}
+            {v.verifiedAt &&
+              `${t('وُثّقت', 'Verified')} ${fmtDate(v.verifiedAt)} · `}
+            {t('آخر تحديث', 'Updated')} {fmtDate(v.updatedAt)} ·{' '}
+            {t('النسخة', 'version')} {v.version}
           </p>
         </div>
         <div className="actions">
           {can('EDITOR', 'ADMIN') && (
             <Link className="button" to={`/villages/${v.id}/edit`}>
-              تعديل
+              {t('تعديل', 'Edit')}
             </Link>
           )}
           {can('VERIFIER', 'ADMIN') && v.status === 'DRAFT' && (
@@ -71,7 +110,7 @@ export default function VillagePage() {
                 })
               }
             >
-              توثيق
+              {t('توثيق', 'Verify')}
             </button>
           )}
           {can('ADMIN') && (
@@ -79,14 +118,22 @@ export default function VillagePage() {
               className="danger"
               disabled={action.busy}
               onClick={() => {
-                if (!confirm(`حذف قرية ${v.arabicName} مع كل سجلاتها؟ لا يمكن التراجع.`)) return;
+                if (
+                  !confirm(
+                    t(
+                      `حذف قرية ${v.arabicName} مع كل سجلاتها؟ لا يمكن التراجع.`,
+                      `Delete ${villageName(v)} with all its records? This cannot be undone.`,
+                    ),
+                  )
+                )
+                  return;
                 void action.run(async () => {
                   await villages.remove(v.id, v.version);
                   navigate('/');
                 });
               }}
             >
-              حذف
+              {t('حذف', 'Delete')}
             </button>
           )}
         </div>
@@ -95,7 +142,11 @@ export default function VillagePage() {
 
       <div className="tabs scroll">
         {tabs.map(([key, label]) => (
-          <button key={key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>
+          <button
+            key={key}
+            className={tab === key ? 'active' : ''}
+            onClick={() => setTab(key)}
+          >
             {label}
           </button>
         ))}
@@ -112,53 +163,61 @@ export default function VillagePage() {
 }
 
 function Overview({ v }: { v: Village }) {
+  const { t, lang } = usePrefs();
   const hasCoords = v.latitude != null && v.longitude != null;
   return (
     <div className="two-col">
+      {lang === 'en' && (
+        <p className="notice wide">
+          Village content is kept in Arabic, as written by contributors and the
+          cited sources. Names, labels and figures are shown in English.
+        </p>
+      )}
       <section className="card">
-        <h2>الهوية والأسماء</h2>
+        <h2>{t('الهوية والأسماء', 'Identity & names')}</h2>
         <dl className="facts">
-          <dt>الاسم</dt>
-          <dd>{v.arabicName}</dd>
+          <dt>{t('الاسم', 'Arabic name')}</dt>
+          <dd lang="ar">{v.arabicName}</dd>
           {v.englishName && (
             <>
-              <dt>بالإنجليزية</dt>
+              <dt>{t('بالإنجليزية', 'English name')}</dt>
               <dd className="latin">{v.englishName}</dd>
             </>
           )}
-          <dt>المحافظة</dt>
-          <dd>{v.governorate}</dd>
+          <dt>{t('المحافظة', 'Governorate')}</dt>
+          <dd>{govName(v.governorate)}</dd>
           {v.localCouncil && (
             <>
-              <dt>الهيئة المحلية</dt>
-              <dd>{v.localCouncil}</dd>
+              <dt>{t('الهيئة المحلية', 'Local council')}</dt>
+              <dd dir="auto">{v.localCouncil}</dd>
             </>
           )}
           {v.municipalityRelationship && (
             <>
-              <dt>العلاقة البلدية</dt>
-              <dd>{v.municipalityRelationship}</dd>
+              <dt>{t('العلاقة البلدية', 'Municipal status')}</dt>
+              <dd dir="auto">{v.municipalityRelationship}</dd>
             </>
           )}
         </dl>
         {v.nameOrigin && (
           <>
-            <h3>أصل التسمية</h3>
-            <p>{v.nameOrigin}</p>
+            <h3>{t('أصل التسمية', 'Name origin')}</h3>
+            <p dir="auto">{v.nameOrigin}</p>
             <Source>{v.nameOriginSource}</Source>
           </>
         )}
         {(v.aliases ?? []).length > 0 && (
           <>
-            <h3>أسماء أخرى</h3>
+            <h3>{t('أسماء أخرى', 'Other names')}</h3>
             <ul className="plain">
               {(v.aliases ?? []).map((a) => (
                 <li key={`${a.type}-${a.value}`}>
-                  <b>{a.value}</b> <span className="muted">— {NAME_TYPE_LABEL[a.type]}</span>
+                  <b>{a.value}</b>{' '}
+                  <span className="muted">— {L(NAME_TYPE_LABEL[a.type])}</span>
                   {a.source && (
                     <span className="muted">
                       {' '}
-                      · المصدر: <SourceText text={a.source} />
+                      · {t('المصدر', 'Source')}: <SourceText text={a.source} />
                     </span>
                   )}
                 </li>
@@ -169,12 +228,12 @@ function Overview({ v }: { v: Village }) {
       </section>
 
       <section className="card">
-        <h2>الجغرافيا والموقع</h2>
-        {v.locationDescription && <p>{v.locationDescription}</p>}
+        <h2>{t('الجغرافيا والموقع', 'Geography & location')}</h2>
+        {v.locationDescription && <p dir="auto">{v.locationDescription}</p>}
         <dl className="facts">
           {hasCoords && (
             <>
-              <dt>الإحداثيات</dt>
+              <dt>{t('الإحداثيات', 'Coordinates')}</dt>
               <dd dir="ltr" className="latin">
                 {v.latitude!.toFixed(4)}, {v.longitude!.toFixed(4)}{' '}
                 <a
@@ -182,32 +241,44 @@ function Overview({ v }: { v: Village }) {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  الخريطة ↗
+                  OpenStreetMap ↗
                 </a>
               </dd>
             </>
           )}
           {v.elevationMeters != null && (
             <>
-              <dt>الارتفاع</dt>
-              <dd>{fmtNumber(v.elevationMeters)} م</dd>
+              <dt>{t('الارتفاع', 'Elevation')}</dt>
+              <dd>
+                {fmtNumber(v.elevationMeters)} {t('م', 'm')}
+              </dd>
             </>
           )}
           {v.landAreaKm2 != null && (
             <>
-              <dt>المساحة</dt>
-              <dd>{fmtNumber(v.landAreaKm2)} كم²</dd>
+              <dt>{t('المساحة', 'Land area')}</dt>
+              <dd>
+                {fmtNumber(v.landAreaKm2)} {t('كم²', 'km²')}
+              </dd>
             </>
           )}
         </dl>
         {v.nearbyPlaces && v.nearbyPlaces.length > 0 && (
           <>
-            <h3>أماكن قريبة</h3>
+            <h3>{t('أماكن قريبة', 'Nearby places')}</h3>
             <ul className="plain">
               {v.nearbyPlaces.map((p, i) => (
                 <li key={i}>
-                  {p.name} <span className="muted">— {RELATION_LABEL[p.relationship]}</span>
-                  {p.distanceKm != null && <span className="muted"> · {p.distanceKm} كم</span>}
+                  <span dir="auto">{p.name}</span>{' '}
+                  <span className="muted">
+                    — {L(RELATION_LABEL[p.relationship])}
+                  </span>
+                  {p.distanceKm != null && (
+                    <span className="muted">
+                      {' '}
+                      · {fmtNumber(p.distanceKm)} {t('كم', 'km')}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -215,13 +286,14 @@ function Overview({ v }: { v: Village }) {
         )}
         {hasCoords && (
           <VillageMap
-            height={260}
+            height={280}
             focusId={v.id}
+            selectedId={v.id}
             points={[
               {
                 id: v.id,
-                name: v.arabicName,
-                governorate: v.governorate,
+                name: villageName(v),
+                subtitle: govName(v.governorate),
                 latitude: v.latitude!,
                 longitude: v.longitude!,
                 verified: v.status === 'VERIFIED',
@@ -230,14 +302,18 @@ function Overview({ v }: { v: Village }) {
           />
         )}
         {!hasCoords && !v.locationDescription && (
-          <p className="muted">لا توجد بيانات جغرافية بعد.</p>
+          <p className="muted">
+            {t('لا توجد بيانات جغرافية بعد.', 'No geographic data yet.')}
+          </p>
         )}
       </section>
 
       {v.historicalOverview && (
         <section className="card wide">
-          <h2>لمحة تاريخية</h2>
-          <p className="prose">{v.historicalOverview}</p>
+          <h2>{t('لمحة تاريخية', 'Historical overview')}</h2>
+          <p className="prose" dir="auto">
+            {v.historicalOverview}
+          </p>
           <Source>{v.historySource}</Source>
         </section>
       )}

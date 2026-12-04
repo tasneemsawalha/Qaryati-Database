@@ -295,11 +295,13 @@ SEED_EMAIL=you@example.com SEED_PASSWORD='your-password' npm run seed:villages
 
 ## Web UI
 
-An optional React + Vite interface (Arabic, right-to-left) built only on the public API. Buttons follow the user's role, while the backend still enforces every permission. Details: [frontend/README.md](frontend/README.md).
+An optional React + Vite interface (Arabic, right-to-left) built only on the public API. It includes a village map drawn from stored coordinates over an offline Natural Earth base map (public domain), so no external map service is needed. Buttons follow the user's role, while the backend still enforces every permission. Details: [frontend/README.md](frontend/README.md).
 
 ![Home page with search and village cards](docs/screenshots/01-home.jpg)
 
 ![Village page with identity, geography and sources](docs/screenshots/02-village.jpg)
+
+![Map of villages with sourced coordinates](docs/screenshots/09-map.jpg)
 
 <details>
 <summary><b>More screenshots</b> (timeline, population, editing, audit log, statistics, mobile)</summary>

@@ -15,6 +15,7 @@ React 19 + Vite + TypeScript user interface for the Qaryati API. Arabic, right-t
 | Change history tab (VERIFIER/ADMIN) | Audit log with before/after snapshots | `GET /villages/{id}/audit` |
 | Add / edit village (EDITOR/ADMIN) | Full form incl. aliases, nearby places, and coordinate suggestions from the external geocoding API | `POST/PATCH /villages`, `GET /geocoding` |
 | Verify / delete buttons | Shown only to roles allowed to use them; send the record `version` (409 conflicts are explained to the user) | `POST .../verify`, `DELETE ...?version=` |
+| Map (`/map`) | Villages with sourced coordinates on an offline base map (Natural Earth, public domain); click a point to open the village. Villages without coordinates are listed separately | `GET /villages` |
 | Statistics (`/stats`) | Villages per governorate (raw SQL endpoint) | `GET /villages/stats/by-governorate` |
 | Login / register | Bearer-token session | `/auth/*` |
 | Admin (`/admin`) | Change a user's role | `PATCH /auth/users/{id}/role` |

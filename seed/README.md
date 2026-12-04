@@ -1,6 +1,6 @@
 # Real village seed data
 
-`real-villages.json` holds 9 real Palestinian villages from 6 governorates
+`real-villages.json` holds 17 real Palestinian villages from 9 governorates
 (Nablus, Bethlehem, Ramallah & al-Bireh, Jenin, Salfit, Qalqilya). The course
 does not require real data; it is here to demonstrate provenance on real
 information during the presentation.

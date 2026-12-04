@@ -8,12 +8,22 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const API = (process.env.API_URL || 'http://localhost:3000/api/v1').replace(/\/$/, '');
+const API = (process.env.API_URL || 'http://localhost:3000/api/v1').replace(
+  /\/$/,
+  '',
+);
 const data = JSON.parse(
-  fs.readFileSync(path.join(__dirname, '..', 'seed', 'real-villages.json'), 'utf8'),
+  fs.readFileSync(
+    path.join(__dirname, '..', 'seed', 'real-villages.json'),
+    'utf8',
+  ),
 );
 
-async function call(method, url, token, body) {
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// The API allows a fixed number of requests per minute. When the seed hits that
+// limit, wait for the time the server asks for (Retry-After) and try again.
+async function call(method, url, token, body, attempt = 0) {
   const res = await fetch(API + url, {
     method,
     headers: {
@@ -22,6 +32,12 @@ async function call(method, url, token, body) {
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  if (res.status === 429 && attempt < 5) {
+    const wait = Number(res.headers.get('retry-after')) || 30;
+    console.log(`  rate limit reached, waiting ${wait}s...`);
+    await sleep(wait * 1000 + 500);
+    return call(method, url, token, body, attempt + 1);
+  }
   const json = await res.json().catch(() => null);
   return { status: res.status, json };
 }
@@ -32,7 +48,9 @@ async function findExisting(village) {
     `/villages?limit=100&search=${encodeURIComponent(village.arabicName)}`,
   );
   return json?.data?.find(
-    (v) => v.arabicName === village.arabicName && v.governorate === village.governorate,
+    (v) =>
+      v.arabicName === village.arabicName &&
+      v.governorate === village.governorate,
   );
 }
 
@@ -46,7 +64,9 @@ async function main() {
   if (!['EDITOR', 'ADMIN'].includes(login.json.user.role))
     throw new Error('The seeding account must be EDITOR or ADMIN');
 
-  let created = 0, skipped = 0, records = 0;
+  let created = 0,
+    skipped = 0,
+    records = 0;
   for (const item of data.villages) {
     const name = item.village.arabicName;
     if (await findExisting(item.village)) {
@@ -56,17 +76,28 @@ async function main() {
     }
     const v = await call('POST', '/villages', token, item.village);
     if (v.status !== 201)
-      throw new Error(`Village ${name} rejected (${v.status}): ${JSON.stringify(v.json?.error?.message)}`);
+      throw new Error(
+        `Village ${name} rejected (${v.status}): ${JSON.stringify(v.json?.error?.message)}`,
+      );
     for (const p of item.population) {
-      const r = await call('POST', `/villages/${v.json.id}/population`, token, p);
+      const r = await call(
+        'POST',
+        `/villages/${v.json.id}/population`,
+        token,
+        p,
+      );
       if (r.status === 201) records++;
       else if (r.status !== 409)
-        throw new Error(`Population ${name} ${p.year} rejected (${r.status}): ${JSON.stringify(r.json?.error?.message)}`);
+        throw new Error(
+          `Population ${name} ${p.year} rejected (${r.status}): ${JSON.stringify(r.json?.error?.message)}`,
+        );
     }
     for (const e of item.entries) {
       const r = await call('POST', `/villages/${v.json.id}/entries`, token, e);
       if (r.status !== 201)
-        throw new Error(`Entry "${e.title}" rejected (${r.status}): ${JSON.stringify(r.json?.error?.message)}`);
+        throw new Error(
+          `Entry "${e.title}" rejected (${r.status}): ${JSON.stringify(r.json?.error?.message)}`,
+        );
       records++;
     }
     console.log(`created ${name} (#${v.json.id})`);

@@ -3,7 +3,17 @@ import { population } from '../api/endpoints';
 import type { Page, PopulationRecord } from '../api/types';
 import { useAuth } from '../auth';
 import { fmtNumber } from '../labels';
-import { Empty, ErrorBox, Field, Loading, SourceText, StatusBadge, useAction } from './ui';
+import { usePrefs } from '../prefs';
+import Sparkline from './Sparkline';
+import {
+  Empty,
+  ErrorBox,
+  Field,
+  Loading,
+  SourceText,
+  StatusBadge,
+  useAction,
+} from './ui';
 
 interface Draft {
   year: string;
@@ -13,8 +23,13 @@ interface Draft {
 }
 const blank: Draft = { year: '', population: '', source: '', notes: '' };
 
-export default function PopulationSection({ villageId }: { villageId: number }) {
+export default function PopulationSection({
+  villageId,
+}: {
+  villageId: number;
+}) {
   const { can } = useAuth();
+  const { t } = usePrefs();
   const [page, setPage] = useState<Page<PopulationRecord> | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [editing, setEditing] = useState<PopulationRecord | 'new' | null>(null);
@@ -32,19 +47,43 @@ export default function PopulationSection({ villageId }: { villageId: number }) 
   const years = new Map<number, number>();
   for (const r of page.data) years.set(r.year, (years.get(r.year) ?? 0) + 1);
   const max = Math.max(1, ...page.data.map((r) => r.population));
+  // Chart: one point per year (the median when sources disagree).
+  const series = [...years.keys()]
+    .sort((a, b) => a - b)
+    .map((year) => {
+      const values = page.data
+        .filter((r) => r.year === year)
+        .map((r) => r.population)
+        .sort((a, b) => a - b);
+      return { year, population: values[Math.floor(values.length / 2)] };
+    });
 
   return (
     <section className="card">
       <div className="section-head">
-        <h2>السجل السكاني</h2>
+        <h2>{t('السجل السكاني', 'Population records')}</h2>
         {can('EDITOR', 'ADMIN') && editing === null && (
-          <button onClick={() => setEditing('new')}>+ إضافة سجل</button>
+          <button onClick={() => setEditing('new')}>
+            + {t('إضافة سجل', 'Add record')}
+          </button>
         )}
       </div>
       <p className="muted">
-        كل رقم مرتبط بسنة ومصدر. إذا اختلفت المصادر لنفس السنة تُحفظ كل الأرقام ولا يُستبدل
-        أحدها بالآخر.
+        {t(
+          'كل رقم مرتبط بسنة ومصدر. إذا اختلفت المصادر لنفس السنة تُحفظ كل الأرقام ولا يُستبدل أحدها بالآخر.',
+          'Every figure has a year and a source. When sources disagree for the same year, all figures are kept side by side.',
+        )}
       </p>
+      {series.length > 1 && (
+        <div className="chart-box">
+          <Sparkline
+            series={series}
+            highlightYear={series[series.length - 1].year}
+            width={560}
+            height={160}
+          />
+        </div>
+      )}
       {editing && (
         <PopulationForm
           initial={editing === 'new' ? undefined : editing}
@@ -66,15 +105,17 @@ export default function PopulationSection({ villageId }: { villageId: number }) 
       )}
       <ErrorBox error={action.error} />
       {page.data.length === 0 ? (
-        <Empty>لا توجد سجلات سكانية بعد.</Empty>
+        <Empty>
+          {t('لا توجد سجلات سكانية بعد.', 'No population records yet.')}
+        </Empty>
       ) : (
         <table className="table">
           <thead>
             <tr>
-              <th>السنة</th>
-              <th>عدد السكان</th>
-              <th>المصدر</th>
-              <th>الحالة</th>
+              <th>{t('السنة', 'Year')}</th>
+              <th>{t('عدد السكان', 'Population')}</th>
+              <th>{t('المصدر', 'Source')}</th>
+              <th>{t('الحالة', 'Status')}</th>
               <th />
             </tr>
           </thead>
@@ -84,8 +125,14 @@ export default function PopulationSection({ villageId }: { villageId: number }) 
                 <td>
                   {r.year}
                   {(years.get(r.year) ?? 0) > 1 && (
-                    <span className="badge badge-warn" title="أكثر من مصدر لنفس السنة">
-                      مصادر متعددة
+                    <span
+                      className="badge badge-warn"
+                      title={t(
+                        'أكثر من مصدر لنفس السنة',
+                        'More than one source for this year',
+                      )}
+                    >
+                      {t('مصادر متعددة', 'Multiple sources')}
                     </span>
                   )}
                 </td>
@@ -97,46 +144,50 @@ export default function PopulationSection({ villageId }: { villageId: number }) 
                 </td>
                 <td className="source-cell">
                   <SourceText text={r.source} />
-                  {r.notes && <small className="muted d-block">{r.notes}</small>}
+                  {r.notes && (
+                    <small className="muted d-block" dir="auto">
+                      {r.notes}
+                    </small>
+                  )}
                 </td>
                 <td>
                   <StatusBadge status={r.status} />
                 </td>
                 <td>
                   <div className="row-actions">
-                  {can('EDITOR', 'ADMIN') && (
-                    <button className="link" onClick={() => setEditing(r)}>
-                      تعديل
-                    </button>
-                  )}
-                  {can('VERIFIER', 'ADMIN') && r.status === 'DRAFT' && (
-                    <button
-                      className="link"
-                      onClick={() =>
-                        action.run(async () => {
-                          await population.verify(villageId, r.id, r.version);
-                          load();
-                        })
-                      }
-                    >
-                      توثيق
-                    </button>
-                  )}
-                  {can('ADMIN') && (
-                    <button
-                      className="link danger"
-                      onClick={() =>
-                        confirm('حذف هذا السجل؟') &&
-                        action.run(async () => {
-                          await population.remove(villageId, r.id, r.version);
-                          load();
-                        })
-                      }
-                    >
-                      حذف
-                    </button>
-                  )}
-                </div>
+                    {can('EDITOR', 'ADMIN') && (
+                      <button className="link" onClick={() => setEditing(r)}>
+                        {t('تعديل', 'Edit')}
+                      </button>
+                    )}
+                    {can('VERIFIER', 'ADMIN') && r.status === 'DRAFT' && (
+                      <button
+                        className="link"
+                        onClick={() =>
+                          action.run(async () => {
+                            await population.verify(villageId, r.id, r.version);
+                            load();
+                          })
+                        }
+                      >
+                        {t('توثيق', 'Verify')}
+                      </button>
+                    )}
+                    {can('ADMIN') && (
+                      <button
+                        className="link danger"
+                        onClick={() =>
+                          confirm(t('حذف هذا السجل؟', 'Delete this record?')) &&
+                          action.run(async () => {
+                            await population.remove(villageId, r.id, r.version);
+                            load();
+                          })
+                        }
+                      >
+                        {t('حذف', 'Delete')}
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -158,6 +209,7 @@ function PopulationForm({
   onCancel: () => void;
   busy: boolean;
 }) {
+  const { t } = usePrefs();
   const [d, setD] = useState<Draft>(
     initial
       ? {
@@ -184,7 +236,7 @@ function PopulationForm({
       }}
     >
       <div className="row">
-        <Field label="السنة">
+        <Field label={t('السنة', 'Year')}>
           <input
             type="number"
             required
@@ -194,22 +246,34 @@ function PopulationForm({
             onChange={set('year')}
           />
         </Field>
-        <Field label="عدد السكان">
-          <input type="number" required min={0} value={d.population} onChange={set('population')} />
+        <Field label={t('عدد السكان', 'Population')}>
+          <input
+            type="number"
+            required
+            min={0}
+            value={d.population}
+            onChange={set('population')}
+          />
         </Field>
       </div>
-      <Field label="المصدر" hint="إلزامي: مثلاً الجهاز المركزي للإحصاء الفلسطيني، تعداد 2017">
+      <Field
+        label={t('المصدر', 'Source')}
+        hint={t(
+          'إلزامي: مثلاً الجهاز المركزي للإحصاء الفلسطيني، تعداد 2017',
+          'Required — e.g. Palestinian Central Bureau of Statistics, Census 2017',
+        )}
+      >
         <input required value={d.source} onChange={set('source')} />
       </Field>
-      <Field label="ملاحظات">
+      <Field label={t('ملاحظات', 'Notes')}>
         <input value={d.notes} onChange={set('notes')} />
       </Field>
       <div className="form-actions">
         <button className="primary" disabled={busy}>
-          حفظ
+          {t('حفظ', 'Save')}
         </button>
         <button type="button" onClick={onCancel}>
-          إلغاء
+          {t('إلغاء', 'Cancel')}
         </button>
       </div>
     </form>

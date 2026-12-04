@@ -8,6 +8,7 @@ import { KIND_LABEL, NAME_TYPE_LABEL, RELATION_LABEL, fmtDate, fmtNumber } from 
 import PopulationSection from '../components/PopulationSection';
 import EntriesSection from '../components/EntriesSection';
 import AuditSection from '../components/AuditSection';
+import VillageMap from '../components/VillageMap';
 
 type Tab = 'overview' | 'population' | EntryKind | 'audit';
 const KINDS: EntryKind[] = ['EVENT', 'LANDMARK', 'HERITAGE', 'ECONOMY', 'FACILITY'];
@@ -211,6 +212,22 @@ function Overview({ v }: { v: Village }) {
               ))}
             </ul>
           </>
+        )}
+        {hasCoords && (
+          <VillageMap
+            height={260}
+            focusId={v.id}
+            points={[
+              {
+                id: v.id,
+                name: v.arabicName,
+                governorate: v.governorate,
+                latitude: v.latitude!,
+                longitude: v.longitude!,
+                verified: v.status === 'VERIFIED',
+              },
+            ]}
+          />
         )}
         {!hasCoords && !v.locationDescription && (
           <p className="muted">لا توجد بيانات جغرافية بعد.</p>

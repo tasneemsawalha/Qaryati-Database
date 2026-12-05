@@ -8,6 +8,44 @@ Qaryati is a versioned REST API for documenting Palestinian villages: names and 
 
 Built with **NestJS 12 · TypeScript · PostgreSQL 17 · Prisma 7 · Docker**. The backend is the graded deliverable; an optional Arabic React UI lives in [`frontend/`](frontend/README.md).
 
+### Website Preview
+## Website Preview 
+
+**Qaryati | قريتي** is a bilingual Palestinian villages knowledge platform supporting **Arabic 🇵🇸 and English 🌍**.
+
+The website provides a seamless language switch between **Arabic (RTL)** and **English (LTR)**, with responsive layouts, **Light & Dark Mode**, interactive village maps, historical population timelines, and sourced village information.
+
+### Arabic Interface
+
+<p align="center">
+  <img src="docs/screenshots/01-home.jpg" alt="Qaryati Arabic Homepage" width="48%" />
+  <img src="docs/screenshots/09-map.jpg" alt="Qaryati Interactive Village Map" width="48%" />
+</p>
+
+### English Interface 
+
+Explore Palestinian village information in English, with full support for left-to-right layouts and Dark Mode.
+
+<p align="center">
+  <img src="docs/screenshots/11-village-dark-en.jpg" alt="Qaryati English Village Page in Dark Mode" width="78%" />
+</p>
+
+### Mobile Responsive Design 
+
+Qaryati is fully responsive and works across desktop, tablet, and mobile devices, with support for Arabic and English interfaces.
+
+<p align="center">
+  <img src="docs/screenshots/08-mobile.jpg" alt="Qaryati mobile responsive interface" width="300" />
+</p>
+
+### Explore Qaryati Online
+
+**[🌐 Open the Live Website](https://tasneemsawalha.github.io/Qaryati-Database/)**
+
+**[📖 Explore Swagger API](https://qaryati-api.onrender.com/api-docs)**
+
+
+
 ## Contents
 
 - [Links](#links)
